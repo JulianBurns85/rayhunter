@@ -79,9 +79,7 @@ impl MarkovRrcEntropyAnalyzer {
                 let row_entropy = self
                     .transitions
                     .iter()
-                    .filter_map(|(&(source, _), &count)| {
-                        (source == *from).then_some(count)
-                    })
+                    .filter_map(|(&(source, _), &count)| (source == *from).then_some(count))
                     .map(|count| {
                         let probability = count as f64 / outgoing_count as f64;
                         -probability * probability.log2()
@@ -92,11 +90,7 @@ impl MarkovRrcEntropyAnalyzer {
             .sum()
     }
 
-    fn record_transition(
-        &mut self,
-        from: RrcNasState,
-        to: RrcNasState,
-    ) -> Option<Event> {
+    fn record_transition(&mut self, from: RrcNasState, to: RrcNasState) -> Option<Event> {
         let prior_outgoing = self.outgoing_counts.get(&from).copied().unwrap_or(0);
         let prior_edge_count = self.transitions.get(&(from, to)).copied().unwrap_or(0);
 
@@ -193,9 +187,11 @@ mod tests {
             analyzer.record_transition(RrcNasState::DlCcch, RrcNasState::UlDcch);
         }
 
-        assert!(analyzer
-            .record_transition(RrcNasState::DlCcch, RrcNasState::Nas)
-            .is_none());
+        assert!(
+            analyzer
+                .record_transition(RrcNasState::DlCcch, RrcNasState::Nas)
+                .is_none()
+        );
     }
 
     #[test]
@@ -210,9 +206,11 @@ mod tests {
             .expect("a sufficiently surprising new edge should be reported");
         assert_eq!(event.event_type, EventType::Medium);
         assert!(event.message.contains("surprisal="));
-        assert!(analyzer
-            .record_transition(RrcNasState::DlCcch, RrcNasState::Nas)
-            .is_none());
+        assert!(
+            analyzer
+                .record_transition(RrcNasState::DlCcch, RrcNasState::Nas)
+                .is_none()
+        );
     }
 
     #[test]

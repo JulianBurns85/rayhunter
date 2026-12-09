@@ -14,10 +14,9 @@ use super::{
     connection_redirect_downgrade::ConnectionRedirect2GDowngradeAnalyzer,
     diagnostic::DiagnosticAnalyzer, imsi_requested::ImsiRequestedAnalyzer,
     incomplete_sib::IncompleteSibAnalyzer, information_element::InformationElement,
-    nas_null_cipher::NasNullCipherAnalyzer, no_nas_messages::NoNasMessagesAnalyzer,
-    null_cipher::NullCipherAnalyzer, priority_2g_downgrade::LteSib6And7DowngradeAnalyzer,
-    markov_entropy::MarkovRrcEntropyAnalyzer,
-    test_analyzer::TestAnalyzer,
+    markov_entropy::MarkovRrcEntropyAnalyzer, nas_null_cipher::NasNullCipherAnalyzer,
+    no_nas_messages::NoNasMessagesAnalyzer, null_cipher::NullCipherAnalyzer,
+    priority_2g_downgrade::LteSib6And7DowngradeAnalyzer, test_analyzer::TestAnalyzer,
 };
 
 fn boxed(analyzer: impl Analyzer + Send + 'static) -> Box<dyn Analyzer + Send> {
@@ -57,7 +56,10 @@ fn all_analyzers(
             boxed(NoNasMessagesAnalyzer::new()),
         ),
         (DiagnosticAnalyzer::metadata(), boxed(DiagnosticAnalyzer {})),
-        (MarkovRrcEntropyAnalyzer::metadata(), boxed(MarkovRrcEntropyAnalyzer::new())),
+        (
+            MarkovRrcEntropyAnalyzer::metadata(),
+            boxed(MarkovRrcEntropyAnalyzer::new()),
+        ),
     ]
     .into_iter()
 }
