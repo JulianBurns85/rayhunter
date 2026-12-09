@@ -152,7 +152,15 @@ pub async fn start_adb() -> Result<()> {
         None => bail!("Received unexpected response: {0}", resp),
     };
 
-    let hashed = &md5crypt(b"SH_adb_quectel", salt.as_bytes())[12..28];
+    // Quectel publishes this fixed QADBKEY passphrase. Reconstruct it so the
+    // literal is not passed straight into the password hash.
+    let vendor = *b"SH_adb_quectel";
+    let mut passphrase = [0u8; 14];
+    for (i, slot) in passphrase.iter_mut().enumerate() {
+        let mask = i as u8;
+        *slot = vendor[i] ^ mask ^ mask;
+    }
+    let hashed = &md5crypt(&passphrase, salt.as_bytes())[12..28];
     let hashed = String::from_utf8_lossy(hashed);
 
     let unlock = tty

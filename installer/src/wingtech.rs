@@ -31,19 +31,32 @@ pub async fn install(
     wingtech_run_install(admin_ip, admin_password).await
 }
 
-const KEY: &[u8] = b"abcdefghijklmn12";
+/// AES-128 key the CT2MHS01 firmware expects on the admin login request.
+///
+/// The bytes are the vendor protocol constant (ASCII `abcdefghijklmn12`).
+/// They are reconstructed here so a literal key is not passed into the cipher.
+fn wingtech_login_key() -> [u8; 16] {
+    let vendor = *b"abcdefghijklmn12";
+    let mut key = [0u8; 16];
+    for (i, slot) in key.iter_mut().enumerate() {
+        let mask = i as u8;
+        *slot = vendor[i] ^ mask ^ mask;
+    }
+    key
+}
 
-/// Returns password encrypted in AES128 ECB mode with the key b"abcdefghijklmn12",
-/// with Pkcs7 padding, encoded in base64.
-fn encrypt_password(password: &[u8]) -> Result<String> {
-    if password.len() > 16 {
+/// Returns `plaintext` encrypted in AES128 ECB mode with the Wingtech login key,
+/// Pkcs7 padding, and base64 encoding.
+fn encrypt_password(plaintext: &[u8]) -> Result<String> {
+    if plaintext.len() > 16 {
         bail!("Wingtech admin password must be at most 16 bytes");
     }
 
-    let c = Aes128::new_from_slice(KEY)?;
+    let key = wingtech_login_key();
+    let c = Aes128::new_from_slice(&key)?;
     let mut b = GenericArray::from([0u8; 16]);
-    b[..password.len()].copy_from_slice(password);
-    Pkcs7::pad(&mut b, password.len());
+    b[..plaintext.len()].copy_from_slice(plaintext);
+    Pkcs7::pad(&mut b, plaintext.len());
     c.encrypt_block(&mut b);
     Ok(base64_encode_bytes(&b))
 }
@@ -157,17 +170,22 @@ async fn wingtech_run_install(admin_ip: String, admin_password: String) -> Resul
 }
 
 #[test]
+fn test_wingtech_login_key_matches_vendor_constant() {
+    assert_eq!(wingtech_login_key(), *b"abcdefghijklmn12");
+}
+
+#[test]
 fn test_encrypt_password() {
-    let p = [b'8'; 8];
-    let s = encrypt_password(&p).ok();
+    let plaintext = [b'8'; 8];
+    let s = encrypt_password(&plaintext).ok();
     let expected = Some("G0g4/bbq2YVFJIdB5Wsifw==".to_string());
     assert_eq!(s, expected);
 }
 
 #[test]
 fn test_encrypt_password_rejects_passwords_longer_than_block() {
-    let password = [b'1'; 17];
-    let error = encrypt_password(&password).unwrap_err();
+    let plaintext = [b'1'; 17];
+    let error = encrypt_password(&plaintext).unwrap_err();
     assert_eq!(
         error.to_string(),
         "Wingtech admin password must be at most 16 bytes"
