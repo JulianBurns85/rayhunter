@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { sveltekit } from '@sveltejs/kit/vite';
+import adapter from '@sveltejs/adapter-static';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
@@ -27,11 +28,28 @@ export default defineConfig({
             },
         },
     },
-    plugins: [tailwindcss(), sveltekit()],
+    plugins: [
+        tailwindcss(),
+        sveltekit({
+            adapter: adapter({
+                pages: 'build',
+                assets: 'build',
+                fallback: undefined,
+                precompress: false,
+                strict: true,
+            }),
+            alias: {
+                $lib: 'src/lib',
+            },
+            output: {
+                bundleStrategy: 'inline',
+            },
+            version: {
+                name: process.env.GITHUB_SHA || 'dev',
+            },
+        }),
+    ],
     build: {
-        // Force everything into one HTML file. SvelteKit will still generate
-        // a lot of JS files but they are deadweight and will not be included
-        // in the rust binary.
         assetsInlineLimit: Infinity,
     },
     test: {
